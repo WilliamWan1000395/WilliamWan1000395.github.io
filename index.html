@@ -7,48 +7,194 @@
 <link rel="icon" href="./public/logo.svg" type="image/svg+xml" />
 
 <style>
-@font-face{font-family:'Anton';src:url('./public/fonts/Anton-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'DM Sans';src:url('./public/fonts/DMSans-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{
+  font-family:'Anton';
+  src:url('./public/fonts/Anton-Regular.ttf') format('truetype');
+  font-weight:400;
+  font-style:normal;
+  font-display:swap
+}
+@font-face{
+  font-family:'DM Sans';
+  src:url('./public/fonts/DMSans-Regular.woff2') format('woff2');
+  font-weight:400;
+  font-style:normal;
+  font-display:swap
+}
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%}
-body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-serif;font-synthesis:none;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{
+  margin:0;
+  background:#06122b;
+  color:#fff;
+  font-family:'DM Sans',Arial,sans-serif;
+  font-synthesis:none;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased
+}
 
-.hero{position:relative;min-height:100svh;overflow:hidden;isolation:isolate;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-serif;font-synthesis:none}
+.hero{
+  position:relative;
+  min-height:100svh;
+  overflow:hidden;
+  isolation:isolate;
+  background:#06122b;
+  color:#fff;
+  font-family:'DM Sans',Arial,sans-serif;
+  font-synthesis:none
+}
 
 /* 背景视频层 */
-.hero__bg-wrap{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#06122b}
-#hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;background:transparent;display:block}
+.hero__bg-wrap{
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  overflow:hidden;
+  pointer-events:none;
+  background:#06122b
+}
+#hero-video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  pointer-events:none;
+  background:transparent;
+  display:block
+}
 
 /* 前景角色层 */
-#hero-character{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block}
+#hero-character{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:2;
+  pointer-events:none;
+  display:block
+}
 
 /* 导航 */
-.hero__nav{position:relative;z-index:3;display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:2.15vw 2.58vw;font-family:'DM Sans',Arial,sans-serif;font-weight:400;font-size:1.13vw;line-height:1.2;text-transform:uppercase;color:#fff;pointer-events:none;user-select:none}
-.hero__nav-left{display:flex;flex-direction:row;align-items:center;gap:.35vw;white-space:nowrap;flex-shrink:0}
+.hero__nav{
+  position:relative;
+  z-index:3;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  padding:2.15vw 2.58vw;
+  font-family:'DM Sans',Arial,sans-serif;
+  font-weight:400;
+  font-size:1.13vw;
+  line-height:1.2;
+  text-transform:uppercase;
+  color:#fff;
+  pointer-events:none;
+  user-select:none
+}
+.hero__nav-left{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:.35vw;
+  white-space:nowrap;
+  flex-shrink:0
+}
 .hero__nav-star{font-size:1.35em;line-height:1}
-.hero__nav-center{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;gap:3.9vw;white-space:nowrap;pointer-events:none}
-.hero__nav-right{display:flex;flex-direction:row;align-items:center;gap:.9vw;white-space:nowrap;flex-shrink:0}
-.hero__nav-circle{width:2.25vw;height:2.25vw;border:1.5px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hero__nav-center{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:3.9vw;
+  white-space:nowrap;
+  pointer-events:none
+}
+.hero__nav-right{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:.9vw;
+  white-space:nowrap;
+  flex-shrink:0
+}
+.hero__nav-circle{
+  width:2.25vw;height:2.25vw;
+  border:1.5px solid #fff;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0
+}
 .hero__nav-circle svg{width:50%;height:50%;display:block}
 
 /* ABOUT 可点击 */
 #nav-about{cursor:pointer;pointer-events:auto;}
 
 /* 标题 */
-.hero__title{position:absolute;left:2.58vw;top:7vw;margin:0;font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:23.5vw;line-height:1;letter-spacing:0;white-space:nowrap;text-transform:uppercase;color:#fff;pointer-events:none;user-select:none;z-index:1}
+.hero__title{
+  position:absolute;
+  left:2.58vw;
+  top:7vw;
+  margin:0;
+  font-family:'Anton',Impact,sans-serif;
+  font-weight:400;
+  font-size:23.5vw;
+  line-height:1;
+  letter-spacing:0;
+  white-space:nowrap;
+  text-transform:uppercase;
+  color:#fff;
+  pointer-events:none;
+  user-select:none;
+  z-index:1
+}
 
 /* 右侧标语 */
-.hero__tagline{position:absolute;left:71.5%;top:56.7%;margin:0;font-family:'DM Sans',Arial,sans-serif;font-weight:400;font-size:1.61vw;line-height:1.45;text-transform:uppercase;color:#fff;pointer-events:none;user-select:none;z-index:1}
+.hero__tagline{
+  position:absolute;
+  left:71.5%;
+  top:56.7%;
+  margin:0;
+  font-family:'DM Sans',Arial,sans-serif;
+  font-weight:400;
+  font-size:1.61vw;
+  line-height:1.45;
+  text-transform:uppercase;
+  color:#fff;
+  pointer-events:none;
+  user-select:none;
+  z-index:1
+}
 .hero__tagline-line{display:block}
 .hero__tagline-line--indent{padding-left:2.85vw}
 
 /* 左下描述 */
-.hero__desc{position:absolute;left:3.95vw;bottom:7.7vh;margin:0;font-family:'DM Sans',Arial,sans-serif;font-weight:400;font-size:1.075vw;line-height:1.75;text-transform:uppercase;color:#fff;pointer-events:none;user-select:none;z-index:1}
+.hero__desc{
+  position:absolute;
+  left:3.95vw;
+  bottom:7.7vh;
+  margin:0;
+  font-family:'DM Sans',Arial,sans-serif;
+  font-weight:400;
+  font-size:1.075vw;
+  line-height:1.75;
+  text-transform:uppercase;
+  color:#fff;
+  pointer-events:none;
+  user-select:none;
+  z-index:1
+}
 .hero__desc-line{display:block}
 .hero__desc-line--indent{padding-left:3.6vw}
 
-/* ---------- ABOUT 弹窗（仅打开时可见） ---------- */
+/* ---------- ABOUT 弹窗 ---------- */
 .about-panel{
   position:absolute;
   inset:0;
@@ -62,7 +208,11 @@ body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-ser
   overflow:auto;
   -webkit-overflow-scrolling:touch;
 }
-.about-panel.is-open{display:flex;flex-direction:column;justify-content:center;}
+.about-panel.is-open{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
 .about-panel__inner{max-width:760px;margin:0 auto;width:100%;}
 .about-panel__title{
   font-family:'Anton',Impact,sans-serif;
@@ -73,10 +223,6 @@ body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-ser
   text-transform:uppercase;
   margin:0 0 28px;
 }
-.about-panel__row{display:flex;flex-direction:row;align-items:flex-start;gap:28px;flex-wrap:wrap;}
-.about-panel__boy{flex:0 0 auto;width:140px;max-width:34vw;}
-.about-panel__boy svg{width:100%;height:auto;display:block;}
-.about-panel__text{flex:1 1 260px;min-width:0;}
 .about-panel__text p{
   font-size:15px;
   line-height:1.8;
@@ -97,13 +243,27 @@ body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-ser
   cursor:pointer;
   pointer-events:auto;
   align-self:flex-start;
+  transition:.2s ease;
 }
 .about-panel__close:hover{background:#fff;color:#06122b;}
 
 @media (max-width:700px){
   .hero{min-height:max(740px,100svh)}
-  .hero__nav{flex-wrap:wrap;gap:28px;padding:24px 20px 0;font-size:12px}
-  .hero__nav-center{position:static;transform:none;flex:0 0 100%;width:100%;justify-content:space-between;gap:12px;order:3}
+  .hero__nav{
+    flex-wrap:wrap;
+    gap:28px;
+    padding:24px 20px 0;
+    font-size:12px
+  }
+  .hero__nav-center{
+    position:static;
+    transform:none;
+    flex:0 0 100%;
+    width:100%;
+    justify-content:space-between;
+    gap:12px;
+    order:3
+  }
   .hero__nav-circle{width:28px;height:28px}
   .hero__title{top:144px;left:2.58vw;font-size:23.5vw}
   .hero__tagline{left:auto;right:22px;top:40%;font-size:18px;line-height:1.5}
@@ -113,7 +273,6 @@ body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-ser
 
   .about-panel{padding:28px 22px;}
   .about-panel__title{font-size:15vw;margin-bottom:20px;}
-  .about-panel__boy{width:110px;}
 }
 @media (max-width:360px){
   .hero__nav{padding-left:16px;padding-right:16px;font-size:11px}
@@ -132,7 +291,7 @@ body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-ser
       src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJ0ttwIXH07lWA1P/hf_20260909_102143_0afe0d98-f953-49c3-87c3-cc9b77a9fcd8.mp4"></video>
   </div>
 
-  <!-- 2. 前景角色 canvas -->
+  <!-- 2. 前景角色 Canvas：原本的视频剪影角色 -->
   <canvas id="hero-character" width="1920" height="1080"></canvas>
 
   <!-- 3. 导航 -->
@@ -170,31 +329,14 @@ body{margin:0;background:#06122b;color:#fff;font-family:'DM Sans',Arial,sans-ser
     <span class="hero__desc-line hero__desc-line--indent">CLEAN, INTUITIVE DIGITAL PRODUCTS.</span>
   </p>
 
-  <!-- ABOUT 弹窗（默认隐藏，点 ABOUT 才出现，里面才有小男孩） -->
+  <!-- ABOUT 弹窗 -->
   <div id="about-panel" class="about-panel" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <div class="about-panel__inner">
       <h2 class="about-panel__title" id="about-title">ABOUT</h2>
 
-      <div class="about-panel__row">
-        <!-- 戴眼镜黑发小男孩（仅弹窗内） -->
-        <div class="about-panel__boy" aria-hidden="true">
-          <svg viewBox="0 0 120 120">
-            <path d="M30,50 Q30,20 60,20 Q90,20 90,50 Q90,35 60,35 Q30,35 30,50 Z" fill="#1a1a1a"/>
-            <circle cx="60" cy="65" r="28" fill="#f5d0b5"/>
-            <path d="M32,50 Q35,30 60,30 Q85,30 88,50 Q85,40 60,40 Q35,40 32,50 Z" fill="#1a1a1a"/>
-            <circle cx="48" cy="60" r="10" fill="none" stroke="#222" stroke-width="3"/>
-            <circle cx="72" cy="60" r="10" fill="none" stroke="#222" stroke-width="3"/>
-            <line x1="58" y1="60" x2="62" y2="60" stroke="#222" stroke-width="3"/>
-            <circle cx="48" cy="60" r="3" fill="#222"/>
-            <circle cx="72" cy="60" r="3" fill="#222"/>
-            <path d="M50,78 Q60,88 70,78" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-        </div>
-
-        <div class="about-panel__text">
-          <p>// I'M OLIVIA — A FREELANCE UI/UX DESIGNER HELPING STARTUPS AND BUSINESSES BUILD CLEAN, INTUITIVE DIGITAL PRODUCTS.</p>
-          <p>// BASED IN HAVENORBI. AVAILABLE FOR SELECT PROJECTS.</p>
-        </div>
+      <div class="about-panel__text">
+        <p>// I'M OLIVIA — A FREELANCE UI/UX DESIGNER HELPING STARTUPS AND BUSINESSES BUILD CLEAN, INTUITIVE DIGITAL PRODUCTS.</p>
+        <p>// BASED IN HAVENORBI. AVAILABLE FOR SELECT PROJECTS.</p>
       </div>
 
       <button type="button" id="about-close" class="about-panel__close">CLOSE</button>
@@ -235,7 +377,7 @@ if(aboutPanel){
   });
 }
 
-/* ========== 原有 hero 视频 / 眼球跟随逻辑 ========== */
+/* ========== 原本主页角色：Canvas 视频剪影 + 鼠标/触摸眼球跟随 ========== */
 var VIDEO_W = 1920, VIDEO_H = 1080;
 var EYE_X = 922, EYE_Y = 507;
 var CENTER_X = 960, CENTER_Y = 540;
@@ -261,12 +403,10 @@ var video  = document.getElementById('hero-video');
 var canvas = document.getElementById('hero-character');
 var ctx    = canvas.getContext('2d');
 
-var mqMobile  = window.matchMedia('(max-width:700px)');
 var mqReduced = window.matchMedia('(prefers-reduced-motion:reduce)');
 
-var isMobile  = mqMobile.matches;
 var isReduced = mqReduced.matches;
-var scrubEnabled = !isMobile && !isReduced;
+var scrubEnabled = !isReduced;
 
 var hasFrame = false;
 var lastT = -1;
@@ -274,6 +414,7 @@ var rafPending = false;
 var px = null, py = null;
 var blobTried = false;
 
+/* 原本主页角色剪影路径 */
 var silhouette = new Path2D(
   'M 738 451  C 755 394 803 345 865 327  C 927 308 1000 321 1045 352  '+
   'C 1096 386 1123 444 1124 489  L 1130 489  C 1140 505 1141 532 1134 550  '+
@@ -338,7 +479,7 @@ function markReady(){
   if(video.videoWidth > 0 && video.readyState >= 2){
     var first = !hasFrame;
     hasFrame = true;
-    if(!isMobile && video.currentTime === 0 && video.readyState >= 1){
+    if(video.currentTime === 0 && video.readyState >= 1){
       try { video.currentTime = 1/240; } catch(e){}
     }
     if(first){ forceDraw(); } else { maybeDraw(); }
@@ -347,7 +488,7 @@ function markReady(){
 }
 
 video.addEventListener('loadedmetadata', function(){
-  if(!isMobile && video.currentTime === 0){
+  if(video.currentTime === 0){
     try { video.currentTime = 1/240; } catch(e){}
   }
 });
@@ -423,50 +564,57 @@ function schedulePointer(){
   requestAnimationFrame(function(){ rafPending = false; processPointer(); });
 }
 
+/* 鼠标 + 触摸：原本主页角色都跟随 */
 function onPointerMove(e){
-  if(isMobile || isReduced) return;
-  if(e.pointerType === 'touch') return;
-  px = e.clientX; py = e.clientY;
+  if(isReduced) return;
+
+  if(e.type === 'touchmove' && e.touches && e.touches[0]){
+    px = e.touches[0].clientX;
+    py = e.touches[0].clientY;
+  } else if(e.clientX !== undefined){
+    px = e.clientX;
+    py = e.clientY;
+  }
+
   schedulePointer();
 }
+
+function onTouchStart(e){
+  if(isReduced) return;
+  if(e.touches && e.touches[0]){
+    px = e.touches[0].clientX;
+    py = e.touches[0].clientY;
+    schedulePointer();
+  }
+}
+
+window.addEventListener('mousemove', onPointerMove, {passive:true});
+window.addEventListener('touchmove', onPointerMove, {passive:true});
+window.addEventListener('touchstart', onTouchStart, {passive:true});
+
 function onViewportChange(){
   forceDraw();
   if(px !== null) schedulePointer();
 }
-window.addEventListener('pointermove', onPointerMove, {passive:true});
 window.addEventListener('resize', onViewportChange, {passive:true});
 window.addEventListener('scroll', onViewportChange, {passive:true});
 window.addEventListener('pageshow', onViewportChange);
 
-function handleMobileChange(e){
-  isMobile = e.matches;
-  scrubEnabled = !isMobile && !isReduced;
-  applyPlayback();
-  forceDraw();
-}
 function handleReducedChange(e){
   isReduced = e.matches;
-  scrubEnabled = !isMobile && !isReduced;
+  scrubEnabled = !isReduced;
   applyPlayback();
 }
-if(mqMobile.addEventListener){
-  mqMobile.addEventListener('change', handleMobileChange);
+if(mqReduced.addEventListener){
   mqReduced.addEventListener('change', handleReducedChange);
 } else {
-  mqMobile.addListener(handleMobileChange);
   mqReduced.addListener(handleReducedChange);
 }
 
 function applyPlayback(){
-  if(isMobile){
-    video.loop = true;
-    if(isReduced){ video.pause(); }
-    else {
-      var p = video.play();
-      if(p && typeof p.catch === 'function') p.catch(function(){});
-    }
+  if(isReduced){
+    video.pause();
   } else {
-    video.loop = false;
     video.pause();
     if(video.readyState >= 1 && video.currentTime === 0){
       try { video.currentTime = 1/240; } catch(e){}
@@ -475,7 +623,7 @@ function applyPlayback(){
 }
 
 function tryBlobUpgrade(){
-  if(isMobile || blobTried) return;
+  if(blobTried) return;
   if(window.location.protocol === 'file:') return;
   blobTried = true;
 
