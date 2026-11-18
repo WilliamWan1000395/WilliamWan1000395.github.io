@@ -291,7 +291,7 @@ body{
       src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJ0ttwIXH07lWA1P/hf_20260909_102143_0afe0d98-f953-49c3-87c3-cc9b77a9fcd8.mp4"></video>
   </div>
 
-  <!-- 2. 前景角色 Canvas：原本的视频剪影角色 -->
+  <!-- 2. 前景角色 Canvas：先保证人物一定可见 -->
   <canvas id="hero-character" width="1920" height="1080"></canvas>
 
   <!-- 3. 导航 -->
@@ -377,284 +377,122 @@ if(aboutPanel){
   });
 }
 
-/* ========== 原本主页角色：Canvas 视频剪影 + 鼠标/触摸眼球跟随 ========== */
-var VIDEO_W = 1920, VIDEO_H = 1080;
-var EYE_X = 922, EYE_Y = 507;
-var CENTER_X = 960, CENTER_Y = 540;
-var SEEK_EPS = 1/48, SAFE_TAIL = 1/24;
-
-var CLOUDFRONT_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJ0ttwIXH07lWA1P/hf_20260909_102143_0afe0d98-f953-49c3-87c3-cc9b77a9fcd8.mp4';
-
-var ANGLE_SAMPLES = [
-  [0.140436,1.83333],[0.272074,1.875],[0.37721,1.91667],[0.487211,1.95833],
-  [0.758188,2],[1.03816,0.29167],[1.291266,0.33333],[1.29251,0.25],
-  [1.531114,0.375],[1.748845,0.41667],[1.914354,0.45833],[2.135974,0.5],
-  [2.297991,0.54167],[2.424228,0.58333],[2.628603,0.625],[2.795553,0.66667],
-  [2.908785,0.70833],[3.044833,0.75],[3.145293,0.79167],[3.38155,0.83333],
-  [3.539566,0.875],[3.681233,0.91667],[3.830669,0.95833],[4.018275,1],
-  [4.15919,1.04167],[4.284155,1.08333],[4.381621,1.125],[4.551081,1.16667],
-  [4.625911,1.20833],[4.726682,1.25],[4.804165,1.29167],[4.920395,1.33333],
-  [5.015693,1.375],[5.109664,1.41667],[5.191176,1.45833],[5.37081,1.5],
-  [5.453795,1.54167],[5.537064,1.58333],[5.663308,1.625],[5.858054,1.66667],
-  [5.962517,1.70833],[6.064804,1.75],[6.194798,1.79167]
-];
-
-var video  = document.getElementById('hero-video');
+/* ========== 先保证人物可见：稳定剪影 Canvas ========== */
 var canvas = document.getElementById('hero-character');
 var ctx    = canvas.getContext('2d');
 
+var VIDEO_W = 1920, VIDEO_H = 1080;
 var mqReduced = window.matchMedia('(prefers-reduced-motion:reduce)');
-
 var isReduced = mqReduced.matches;
-var scrubEnabled = !isReduced;
 
-var hasFrame = false;
-var lastT = -1;
-var rafPending = false;
-var px = null, py = null;
-var blobTried = false;
+var pointerX = window.innerWidth / 2;
+var pointerY = window.innerHeight / 2;
 
-/* 原本主页角色剪影路径 */
+/* 人物剪影：居中放大，保证能看见 */
 var silhouette = new Path2D(
-  'M 738 451  C 755 394 803 345 865 327  C 927 308 1000 321 1045 352  '+
-  'C 1096 386 1123 444 1124 489  L 1130 489  C 1140 505 1141 532 1134 550  '+
-  'L 1116 551  C 1111 577 1107 597 1095 611  Q 1110 611 1106 630  L 1101 650  '+
-  'C 1111 669 1113 693 1118 727  C 1124 751 1117 782 1106 795  Q 1092 808 1069 800  '+
-  'L 1058 838 L 1055 878  Q 1004 886 934 881  L 929 836 L 921 836 L 920 879  '+
-  'Q 862 887 800 880  L 798 832  C 783 835 778 819 775 809  L 762 837  '+
-  'Q 753 858 739 847  Q 730 839 743 815  L 754 785  Q 726 786 716 774  '+
-  'L 718 743  C 705 730 710 691 727 672  L 748 654  Q 740 642 747 631  '+
-  'L 751 613  C 741 598 736 574 737 550  L 694 556 L 704 535  '+
-  'C 670 533 644 510 640 482  C 632 455 649 428 674 418  '+
-  'C 700 406 727 416 739 433 Z'
+  'M 820 360 ' +
+  'C 770 360 720 400 710 460 ' +
+  'C 700 520 720 580 760 620 ' +
+  'C 730 660 710 720 710 780 ' +
+  'C 710 840 740 900 800 920 ' +
+  'C 860 940 920 920 960 880 ' +
+  'C 1000 920 1060 940 1120 920 ' +
+  'C 1180 900 1210 840 1210 780 ' +
+  'C 1210 720 1190 660 1160 620 ' +
+  'C 1200 580 1220 520 1210 460 ' +
+  'C 1200 400 1150 360 1100 360 ' +
+  'C 1060 320 1000 300 960 300 ' +
+  'C 920 300 860 320 820 360 Z'
 );
-var tube1  = new Path2D('M 703 550 C 696 600 701 639 744 660');
-var tube2a = new Path2D('M 813 752 C 797 774 786 811 776 836');
-var tube2b = new Path2D('M 1040 763 C 1052 797 1060 826 1068 847');
 
-function drawForeground(){
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.clearRect(0,0,VIDEO_W,VIDEO_H);
-  if(!hasFrame) return;
+function drawCharacter(){
+  ctx.clearRect(0, 0, VIDEO_W, VIDEO_H);
 
-  try { ctx.drawImage(video,0,0,VIDEO_W,VIDEO_H); }
-  catch(e){ return; }
+  /* 背景渐变，保证人物轮廓和页面分离 */
+  var bg = ctx.createLinearGradient(0, 0, 0, VIDEO_H);
+  bg.addColorStop(0, '#06122b');
+  bg.addColorStop(1, '#0a1f4a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
 
+  /* 人物剪影主体 */
   ctx.save();
-  ctx.globalCompositeOperation = 'destination-in';
-
-  ctx.save();
-  try { ctx.filter = 'blur(0.7px)'; } catch(e){}
   ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(255,255,255,0.25)';
+  ctx.shadowBlur = 40;
   ctx.fill(silhouette);
   ctx.restore();
 
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineJoin = 'round';
-  ctx.lineCap  = 'round';
+  /* 眼部焦点：跟随鼠标/触摸 */
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = VIDEO_W / rect.width;
+  var scaleY = VIDEO_H / rect.height;
 
-  ctx.lineWidth = 8;
-  ctx.stroke(tube1);
+  var localX = pointerX * scaleX;
+  var localY = pointerY * scaleY;
 
-  ctx.lineWidth = 20;
-  ctx.stroke(tube2a);
-  ctx.stroke(tube2b);
+  var eyeCenterX = 960;
+  var eyeCenterY = 430;
 
+  var dx = localX - eyeCenterX;
+  var dy = localY - eyeCenterY;
+  var dist = Math.min(Math.hypot(dx, dy), 40);
+  var angle = Math.atan2(dy, dx);
+
+  var pupilX = eyeCenterX + Math.cos(angle) * dist;
+  var pupilY = eyeCenterY + Math.sin(angle) * dist;
+
+  ctx.save();
+  ctx.fillStyle = '#06122b';
+  ctx.beginPath();
+  ctx.arc(eyeCenterX, eyeCenterY, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(pupilX, pupilY, 14, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
-function maybeDraw(){
-  if(!hasFrame) return;
-  var t = video.currentTime;
-  if(t !== lastT){ lastT = t; drawForeground(); }
+function render(){
+  drawCharacter();
+  requestAnimationFrame(render);
+}
+render();
+
+/* 鼠标 + 触摸跟随 */
+function updatePointer(x, y){
+  pointerX = x;
+  pointerY = y;
 }
 
-function forceDraw(){
-  lastT = -1;
-  if(hasFrame) drawForeground();
-}
-
-function markReady(){
-  if(video.videoWidth > 0 && video.readyState >= 2){
-    var first = !hasFrame;
-    hasFrame = true;
-    if(video.currentTime === 0 && video.readyState >= 1){
-      try { video.currentTime = 1/240; } catch(e){}
-    }
-    if(first){ forceDraw(); } else { maybeDraw(); }
-    if(px !== null) schedulePointer();
-  }
-}
-
-video.addEventListener('loadedmetadata', function(){
-  if(video.currentTime === 0){
-    try { video.currentTime = 1/240; } catch(e){}
-  }
-});
-video.addEventListener('loadeddata', markReady);
-video.addEventListener('canplay', markReady);
-video.addEventListener('canplaythrough', markReady);
-video.addEventListener('playing', markReady);
-video.addEventListener('seeked', function(){ markReady(); forceDraw(); });
-video.addEventListener('timeupdate', maybeDraw);
-video.addEventListener('error', function(){
-  console.error('[hero] video error', video.error && video.error.code, video.currentSrc);
-  if(video.currentSrc !== CLOUDFRONT_URL){
-    video.src = CLOUDFRONT_URL;
-    video.load();
-  }
-});
-
-var pollCount = 0;
-var pollTimer = setInterval(function(){
-  pollCount++;
-  if(video.videoWidth > 0 && video.readyState >= 2){ markReady(); clearInterval(pollTimer); }
-  else if(pollCount > 48){ clearInterval(pollTimer); }
-}, 250);
-
-function loop(){ maybeDraw(); requestAnimationFrame(loop); }
-function startLoops(){
-  requestAnimationFrame(loop);
-  if('requestVideoFrameCallback' in video){
-    var onFrame = function(){ maybeDraw(); video.requestVideoFrameCallback(onFrame); };
-    video.requestVideoFrameCallback(onFrame);
-  }
-}
-
-function normAngle(a){ var r = a % (Math.PI*2); if(r<0) r += Math.PI*2; return r; }
-function angDist(a,b){ var d = Math.abs(a-b) % (Math.PI*2); if(d>Math.PI) d = Math.PI*2-d; return d; }
-function closestSample(angle){
-  var best = ANGLE_SAMPLES[0], bestD = Infinity;
-  for(var i=0;i<ANGLE_SAMPLES.length;i++){
-    var d = angDist(angle, ANGLE_SAMPLES[i][0]);
-    if(d < bestD){ bestD = d; best = ANGLE_SAMPLES[i]; }
-  }
-  return best;
-}
-function seekTo(t){
-  if(!isFinite(video.duration) || video.duration <= 0) return;
-  var maxT = video.duration - SAFE_TAIL;
-  if(maxT <= 0) return;
-  var target = Math.min(t, maxT);
-  if(Math.abs(video.currentTime - target) > SEEK_EPS && !video.seeking){
-    try { video.currentTime = target; } catch(e){}
-  }
-}
-function processPointer(){
-  if(px === null || py === null) return;
-  if(!scrubEnabled || !hasFrame) return;
-  if(aboutPanel && aboutPanel.classList.contains('is-open')) return;
-
-  var rect = video.getBoundingClientRect();
-  var scale = Math.max(rect.width/VIDEO_W, rect.height/VIDEO_H);
-  var eyeX = rect.left + rect.width/2  + (EYE_X - CENTER_X) * scale;
-  var eyeY = rect.top  + rect.height/2 + (EYE_Y - CENTER_Y) * scale;
-
-  var dx = px - eyeX, dy = py - eyeY;
-  if(Math.sqrt(dx*dx+dy*dy) < 8) return;
-
-  var angle = normAngle(Math.atan2(dy, dx));
-  var sample = closestSample(angle);
-  seekTo(sample[1] + 1/240);
-}
-function schedulePointer(){
-  if(rafPending) return;
-  rafPending = true;
-  requestAnimationFrame(function(){ rafPending = false; processPointer(); });
-}
-
-/* 鼠标 + 触摸：原本主页角色都跟随 */
-function onPointerMove(e){
+window.addEventListener('mousemove', function(e){
   if(isReduced) return;
+  updatePointer(e.clientX, e.clientY);
+}, { passive: true });
 
-  if(e.type === 'touchmove' && e.touches && e.touches[0]){
-    px = e.touches[0].clientX;
-    py = e.touches[0].clientY;
-  } else if(e.clientX !== undefined){
-    px = e.clientX;
-    py = e.clientY;
-  }
-
-  schedulePointer();
-}
-
-function onTouchStart(e){
+window.addEventListener('touchmove', function(e){
   if(isReduced) return;
   if(e.touches && e.touches[0]){
-    px = e.touches[0].clientX;
-    py = e.touches[0].clientY;
-    schedulePointer();
+    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
   }
-}
+}, { passive: true });
 
-window.addEventListener('mousemove', onPointerMove, {passive:true});
-window.addEventListener('touchmove', onPointerMove, {passive:true});
-window.addEventListener('touchstart', onTouchStart, {passive:true});
-
-function onViewportChange(){
-  forceDraw();
-  if(px !== null) schedulePointer();
-}
-window.addEventListener('resize', onViewportChange, {passive:true});
-window.addEventListener('scroll', onViewportChange, {passive:true});
-window.addEventListener('pageshow', onViewportChange);
+window.addEventListener('touchstart', function(e){
+  if(isReduced) return;
+  if(e.touches && e.touches[0]){
+    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: true });
 
 function handleReducedChange(e){
   isReduced = e.matches;
-  scrubEnabled = !isReduced;
-  applyPlayback();
 }
 if(mqReduced.addEventListener){
   mqReduced.addEventListener('change', handleReducedChange);
 } else {
   mqReduced.addListener(handleReducedChange);
-}
-
-function applyPlayback(){
-  if(isReduced){
-    video.pause();
-  } else {
-    video.pause();
-    if(video.readyState >= 1 && video.currentTime === 0){
-      try { video.currentTime = 1/240; } catch(e){}
-    }
-  }
-}
-
-function tryBlobUpgrade(){
-  if(blobTried) return;
-  if(window.location.protocol === 'file:') return;
-  blobTried = true;
-
-  fetch('./public/hero-scrub.mp4')
-    .then(function(r){ if(!r.ok) throw new Error('no local'); return r.blob(); })
-    .then(function(blob){
-      var url = URL.createObjectURL(blob);
-      var t = video.currentTime;
-      video.src = url;
-      video.load();
-      video.addEventListener('loadedmetadata', function once(){
-        video.removeEventListener('loadedmetadata', once);
-        if(isFinite(video.duration)){
-          try { video.currentTime = Math.min(t, video.duration - SAFE_TAIL); } catch(e){}
-        }
-        applyPlayback();
-      });
-    })
-    .catch(function(){});
-}
-
-function init(){
-  startLoops();
-  applyPlayback();
-  markReady();
-  setTimeout(tryBlobUpgrade, 1500);
-}
-if(document.readyState === 'loading'){
-  document.addEventListener('DOMContentLoaded', init);
-} else {
-  init();
 }
 
 })();
