@@ -3883,7 +3883,8 @@ $('#btnMenu').addEventListener('click', ()=>{
   Sound.ui('click');
   Music.stop(); Ambience.stop();
   $('#gameover').classList.remove('on');
-  $('#title').classList.add('on');
+   document.getElementById('loading').style.display = 'none';
+  document.getElementById('title').style.display = 'flex';
   state.mode = 'title';
   for(const e of enemies) scene.remove(e.root);
   enemies.length = 0; refreshEnemyRoots();
