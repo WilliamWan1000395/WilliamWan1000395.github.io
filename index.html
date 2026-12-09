@@ -16,7 +16,7 @@
   /* ---------- overlays ---------- */
   #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;
     background:radial-gradient(ellipse at center, rgba(120,0,0,0) 42%, rgba(150,0,0,.5) 82%, rgba(80,0,0,.9) 100%);
-    transition:opacity .16s linear;}
+    transition:opacity .1e6s linear;}
   #dmgflash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:6;
     background:radial-gradient(ellipse at center, rgba(255,30,20,0) 35%, rgba(255,30,20,.55) 100%);
     transition:opacity .22s ease-out;}
@@ -109,7 +109,7 @@
   .screen.on{display:flex;}
 
   /* loading */
-  #loading{z-index:60;
+  #loading{z-index:60;style.display = 'none'
     background:linear-gradient(180deg,#1a0f14 0%,#3a1c17 38%,#8a3f22 62%,#1a1210 100%);}
   #loading::after{content:'';position:absolute;inset:0;
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px);pointer-events:none;opacity:.5;}
