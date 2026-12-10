@@ -1165,7 +1165,7 @@ function updateArmor(dt){
 function playerDie(){
   if(!player.alive) return; player.alive = false; state.mode = 'gameover'; Sound.setSilenced(false); Music.stop(); Ambience.stop(); Sound.ui('over');
   $('#vignette').style.opacity = 0; document.exitPointerLock && document.exitPointerLock();
-  $('#gameover').classList.add('on'); $('#goTitle').textContent = state.ffaMode ? 'ELIMINATED' : 'TERMINATED';
+  $('#gameover').classList.add('on'); $('#gameover').style.display = 'flex'; $('#goTitle').textContent = state.ffaMode ? 'ELIMINATED' : 'TERMINATED';
   $('#goStats').textContent = (state.ffaMode ? 'FREE-FOR-ALL · ' : 'WAVE '+Math.max(1,state.wave)+' · ') + player.kills + ' KILLS · ' + player.score.toLocaleString() + ' SCORE';
   $('#hud').classList.remove('on');
 }
@@ -1387,12 +1387,16 @@ function startGame(ffa){
   for(const e of enemies) scene.remove(e.root); enemies.length = 0; refreshEnemyRoots();
   for(const p of pickups) scene.remove(p.group); pickups.length = 0;
   for(const p of projectiles) scene.remove(p.group); projectiles.length = 0;
-  $('#hud').classList.add('on'); $('#title').classList.remove('on'); $('#gameover').classList.remove('on'); $('#pause').classList.remove('on'); $('#augment').classList.remove('on');
+$('#hud').classList.add('on');
+$('#title').classList.remove('on'); $('#title').style.display = 'none';
+$('#gameover').classList.remove('on'); $('#gameover').style.display = 'none';
+$('#pause').classList.remove('on'); $('#pause').style.display = 'none';
+$('#augment').classList.remove('on'); $('#augment').style.display = 'none';
   if(ffa) startFFA(); else { state.ffaMode = false; state.mode = 'wave'; startWave(1); }
   requestPointerLock();
 }
-function pauseGame(){ if(state.mode !== 'playing' && state.mode !== 'ffa') return; state.prevMode = state.mode; state.mode = 'paused'; document.exitPointerLock && document.exitPointerLock(); $('#pause').classList.add('on'); Sound.setSilenced(true); Music.stop(); Ambience.stop(); Sound.ui('click'); }
-function resumeGame(){ if(state.mode !== 'paused') return; state.mode = state.prevMode || 'wave'; $('#pause').classList.remove('on'); Sound.setSilenced(false); Sound.resume(); Ambience.start(); Music.start(state.wave >= 8 ? 'boss' : 'combat'); requestPointerLock(); Sound.ui('click'); }
+function pauseGame(){ if(state.mode !== 'playing' && state.mode !== 'ffa') return; state.prevMode = state.mode; state.mode = 'paused'; document.exitPointerLock && document.exitPointerLock(); $('#pause').classList.add('on'); $('#pause').style.display = 'flex'; Sound.setSilenced(true); Music.stop(); Ambience.stop(); Sound.ui('click'); }
+function resumeGame(){ if(state.mode !== 'paused') return; state.mode = state.prevMode || 'wave'; $('#pause').classList.remove('on'); $('#pause').style.display = 'none'; Sound.setSilenced(false); Sound.resume(); Ambience.start(); Music.start(state.wave >= 8 ? 'boss' : 'combat'); requestPointerLock(); Sound.ui('click'); }
 
 let lastT = 0; let hitStop = 0;
 function loop(t){
@@ -1421,8 +1425,8 @@ $('#btnSurvival').addEventListener('click', ()=>{ Sound.init(); Sound.ui('click'
 $('#btnFFA').addEventListener('click', ()=>{ Sound.init(); Sound.ui('click'); startGame(true); });
 $('#btnResume').addEventListener('click', ()=>{ resumeGame(); });
 $('#btnQuit').addEventListener('click', ()=>{ Sound.ui('click'); Music.stop(); Ambience.stop(); state.mode = 'title'; $('#pause').classList.remove('on'); $('#hud').classList.remove('on'); $('#title').classList.add('on'); for(const e of enemies) scene.remove(e.root); enemies.length = 0; refreshEnemyRoots(); });
-$('#btnRetry').addEventListener('click', ()=>{ Sound.ui('click'); $('#gameover').classList.remove('on'); startGame(state.ffaMode); });
-$('#btnMenu').addEventListener('click', ()=>{ Sound.ui('click'); Music.stop(); Ambience.stop(); $('#gameover').classList.remove('on'); $('#title').classList.add('on'); state.mode = 'title'; for(const e of enemies) scene.remove(e.root); enemies.length = 0; refreshEnemyRoots(); });
+$('#btnRetry').addEventListener('click', ()=>{ Sound.ui('click'); $('#gameover').classList.remove('on'); $('#gameover').style.display = 'none'; startGame(state.ffaMode); });
+$('#btnMenu').addEventListener('click', ()=>{ Sound.ui('click'); Music.stop(); Ambience.stop(); $('#gameover').classList.remove('on'); $('#gameover').style.display = 'none'; $('#title').classList.add('on'); $('#title').style.display = 'flex'; state.mode = 'title'; for(const e of enemies) scene.remove(e.root); enemies.length = 0; refreshEnemyRoots(); });
 document.querySelectorAll('.btn').forEach(b=>{ b.addEventListener('mouseenter', ()=>{ Sound.init(); Sound.ui('hover'); }); });
 window.addEventListener('keydown', e=>{
   if(state.mode === 'augment'){ const n = parseInt(e.key); if(n >= 1 && n <= 3){ const cards = document.querySelectorAll('#augCards .aug'); if(cards[n-1]) cards[n-1].click(); } }
