@@ -3324,6 +3324,25 @@ function spawnEnemyFromQueue(){
 }
 
 function updateWaveLogic(dt){
+  // --- 新增：FFA 模式的结算逻辑 ---
+  if(state.mode === 'ffa'){
+    const alive = enemies.filter(e=>!e.dead).length;
+    // 如果场上没活人了，并且没有正在结算，则触发胜利
+    if(alive === 0 && !state.ffaEnded){
+      state.ffaEnded = true;
+      state.mode = 'victory';
+      Music.stop();
+      Ambience.stop();
+      $('#goTitle').textContent = 'LAST OPERATOR STANDING';
+      $('#goStats').textContent = 'FREE-FOR-ALL COMPLETE · ' + player.kills + ' KILLS · ' + player.score.toLocaleString() + ' SCORE';
+      $('#gameover').classList.add('on');
+      $('#hud').classList.remove('on');
+      document.exitPointerLock && document.exitPointerLock();
+      Sound.ui('od');
+    }
+    return;
+  }
+
   if(state.mode !== 'wave') return;
   if(!state.waveActive) return;
 
@@ -3411,16 +3430,26 @@ function selectAugment(c){
 function startFFA(){
   state.ffaMode = true;
   state.mode = 'ffa';
+  state.ffaEnded = false; // 初始化结算标记
   $('#waveTxt').textContent = 'FREE-FOR-ALL';
   $('#waveSub').textContent = 'LAST OPERATOR STANDING';
   Music.stop(); Music.start('combat');
+  
   const kinds = ['wolf','boar','robot','dog','exo','robot'];
   for(let i=0;i<6;i++){
-    const ang = (i/6)*TAU;
-    const r = rand(22, 34);
-    const e = createEnemy(kinds[i], new THREE.Vector3(Math.cos(ang)*r, 0, Math.sin(ang)*r));
+    // 围绕玩家当前的位置生成，确保玩家能看到它们
+    const ang = (i/6)*TAU + rand(-0.2, 0.2);
+    const r = rand(15, 24); // 距离玩家 15-24 米
+    const pos = new THREE.Vector3(
+      player.pos.x + Math.cos(ang)*r,
+      0,
+      player.pos.z + Math.sin(ang)*r
+    );
+    
+    const e = createEnemy(kinds[i], pos);
     e.faction = 'bot';
-    // bots damage each other and the player
+    // 给它们加个短暂的无敌，防止一出生就互相秒杀
+    e.invuln = 2.5; 
   }
   showFeed('6 BOTS DEPLOYED — FREE-FOR-ALL');
 }
