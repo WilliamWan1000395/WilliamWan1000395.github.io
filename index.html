@@ -401,7 +401,7 @@ const PostFX = (()=>{
     fragmentShader:`uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 sunPos; uniform float sunVisible; uniform float density; uniform float decay; uniform float exposure; uniform float threshold; uniform float cameraNear; uniform float cameraFar; varying vec2 vUv; float linZ(float d){ float z=d*2.0-1.0; return (2.0*cameraNear*cameraFar)/(cameraFar+cameraNear - z*(cameraFar-cameraNear)); } void main(){ vec2 delta = (vUv - sunPos)*density/32.0; vec2 uv = vUv; vec3 accum = vec3(0.0); float illum = 0.0, w = 1.0; for(int i=0;i<32;i++){ uv -= delta; if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break; float sky = step(200.0, linZ(texture2D(tDepth, uv).x)); vec3 c = texture2D(tDiffuse, uv).rgb; float b = max(c.r, max(c.g,c.b)); float m = smoothstep(threshold, threshold+0.6, b) * sky; accum += c*m*w; illum += m*w; w *= decay; } accum = accum/max(illum,1e-4)*min(illum*exposure,1.0); gl_FragColor = vec4(accum*sunVisible, 1.0); }`, depthTest:false, depthWrite:false
   });
   const compMat = new THREE.ShaderMaterial({
-    uniforms:{ tScene:{value:null}, tBloom:{value:null}, tGod:{value:null}, bloomStrength:{value:GFX.low?0.55:0.85}, godStrength:{value:GFX.low?0.0:0.55}, exposure:{value:1.06}, vignette:{value:0.44}, grain:{value:GFX.low?0.0:0.035}, sharpen:{value:GFX.low?0.25:0.55}, lowHealth:{value:0.0}, texelSize:{value:new THREE.Vector2(1/1920,1/1080)}, time:{value:0} }, vertexShader:VS,
+    uniforms:{ tScene:{value:null}, tBloom:{value:null}, tGod:{value:null}, bloomStrength:{value:GFX.low?0.35:0.55}, godStrength:{value:GFX.low?0.0:0.35}, exposure:{value:0.88}, vignette:{value:0.44}, grain:{value:GFX.low?0.0:0.035}, sharpen:{value:GFX.low?0.25:0.55}, lowHealth:{value:0.0}, texelSize:{value:new THREE.Vector2(1/1920,1/1080)}, time:{value:0} }, vertexShader:VS,
     fragmentShader:`uniform sampler2D tScene, tBloom, tGod; uniform float bloomStrength, godStrength, exposure, vignette, grain, sharpen, lowHealth, time; uniform vec2 texelSize; varying vec2 vUv; vec3 aces(vec3 x){ const float a=2.51,b=0.03,c=2.43,d=0.59,e=0.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e),0.0,1.0); } float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } vec3 toSRGB(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.0)),vec3(1.0/2.4))-0.055, step(0.0031308,c)); } void main(){ vec3 col = texture2D(tScene, vUv).rgb; vec3 n = texture2D(tScene, vUv+vec2(texelSize.x,0.0)).rgb + texture2D(tScene, vUv-vec2(texelSize.x,0.0)).rgb + texture2D(tScene, vUv+vec2(0.0,texelSize.y)).rgb + texture2D(tScene, vUv-vec2(0.0,texelSize.y)).rgb; n *= 0.25; col = col + (col-n)*sharpen; col += texture2D(tBloom, vUv).rgb * bloomStrength; col += texture2D(tGod,   vUv).rgb * godStrength; col *= exposure; col = aces(col); float l = dot(col, vec3(0.2126,0.7152,0.0722)); vec3 shadowTint = vec3(0.87,0.95,1.07); vec3 highTint = vec3(1.06,1.00,0.91); col *= mix(shadowTint, highTint, smoothstep(0.05,0.85,l)); col = clamp((col-0.5)*1.07+0.5, 0.0, 1.0); vec2 q = vUv-0.5; float vig = smoothstep(0.90,0.22, length(q*vec2(1.0,0.95))); col *= mix(1.0, vig, vignette); float edge = smoothstep(0.18,0.78, length(q)); col.r = mix(col.r, min(1.0, col.r + 0.55*edge), lowHealth); col.g *= mix(1.0, 1.0-0.45*edge, lowHealth); col.b *= mix(1.0, 1.0-0.45*edge, lowHealth); float g = hash(vUv*vec2(1920.0,1080.0)+time*17.0)-0.5; col += g*grain*(1.0-lowHealth*0.7); col = toSRGB(clamp(col,0.0,1.0)); gl_FragColor = vec4(col,1.0); }`, depthTest:false, depthWrite:false
   });
   function resize(w,h,pr){ const rw = Math.max(2, Math.floor(w*pr)), rh = Math.max(2, Math.floor(h*pr)); rtScene.setSize(rw,rh); const hw = Math.max(2, Math.floor(rw/2)), hh = Math.max(2, Math.floor(rh/2)); [rtBright,rtA,rtB,rtC,rtD,rtGod].forEach(rt=>rt.setSize(hw,hh)); compMat.uniforms.texelSize.value.set(1/rw,1/rh); }
@@ -411,7 +411,7 @@ const PostFX = (()=>{
   function render(){
     const prevTM = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
     renderer.setRenderTarget(rtScene); renderer.clear(); renderer.render(scene, camera); renderer.clearDepth();
-    if(state.mode==='playing'||state.mode==='ffa'||state.mode==='paused') renderer.render(vmScene, vmCamera);
+    if(state.mode==='wave'||state.mode==='playing'||state.mode==='ffa'||state.mode==='paused') renderer.render(vmScene, vmCamera);
     renderer.toneMapping = prevTM;
     brightMat.uniforms.tDiffuse.value = rtScene.texture; pass(brightMat, rtBright);
     blurMat.uniforms.tDiffuse.value = rtBright.texture; blurMat.uniforms.direction.value.set(1/rtBright.width,0); pass(blurMat, rtA);
@@ -1335,14 +1335,14 @@ function startFFA(){
 function bindInput(){
   window.addEventListener('keydown', e=>{
     const k = e.key.toLowerCase(); if(k === 'escape'){ e.preventDefault(); if(state.mode === 'playing' || state.mode === 'ffa') pauseGame(); else if(state.mode === 'paused') resumeGame(); return; }
-    if(state.mode !== 'playing' && state.mode !== 'ffa') return; if(keys[k]) return; keys[k] = true;
+    if(state.mode !== 'wave' && state.mode !== 'playing' && state.mode !== 'ffa') return; if(keys[k]) return; keys[k] = true;
     if(k === 'r') input.reload = true; if(k === 'q') input.swap = true; if(k === 'g') input.grenade = true; if(k === 'v') input.melee = true; if(k === 'f') input.od = true; if(k === 'c') player.crouchKey = true;
     if(k === '1') switchWeapon('rifle'); if(k === '2') switchWeapon('shotgun'); if(k === '3') switchWeapon('rocket');
     if(k === ' '){ e.preventDefault(); input.jump = true; } if(k === 'shift') input.sprint = true;
   });
   window.addEventListener('keyup', e=>{ const k = e.key.toLowerCase(); keys[k] = false; if(k === 'shift') input.sprint = false; if(k === 'c') player.crouchKey = false; });
   document.addEventListener('mousemove', e=>{ if(document.pointerLockElement !== canvas) return; input.mouseDX += e.movementX; input.mouseDY += e.movementY; });
-  canvas.addEventListener('mousedown', e=>{ if(state.mode !== 'playing' && state.mode !== 'ffa') return; if(document.pointerLockElement !== canvas){ requestPointerLock(); return; } if(e.button === 0) input.fire = true; if(e.button === 2) input.aim = true; });
+  canvas.addEventListener('mousedown', e=>{ if(state.mode !== 'wave' && state.mode !== 'playing' && state.mode !== 'ffa') return; if(document.pointerLockElement !== canvas){ requestPointerLock(); return; } if(e.button === 0) input.fire = true; if(e.button === 2) input.aim = true; });
   window.addEventListener('mouseup', e=>{ if(e.button === 0) input.fire = false; if(e.button === 2) input.aim = false; });
   canvas.addEventListener('contextmenu', e=> e.preventDefault());
   document.addEventListener('pointerlockchange', ()=>{ if(document.pointerLockElement !== canvas && (state.mode === 'playing' || state.mode === 'ffa')) pauseGame(); });
@@ -1360,7 +1360,7 @@ function setupTouch(){
   window.addEventListener('touchmove', e=>{ for(const t of e.changedTouches){ if(t.identifier === stickId){ const dx = t.clientX - stickCX, dy = t.clientY - stickCY; const len = Math.hypot(dx,dy), max = 52; const k = len > max ? max/len : 1; knob.style.transform = `translate(${dx*k}px,${dy*k}px)`; input.padMoveX = clamp(dx/max, -1, 1); input.padMoveY = clamp(-dy/max, -1, 1); } } }, {passive:false});
   window.addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier === stickId){ stickId = null; input.padMoveX = 0; input.padMoveY = 0; knob.style.transform = 'translate(0,0)'; } } });
   let lookId = null, lastX = 0, lastY = 0;
-  canvas.addEventListener('touchstart', e=>{ if(state.mode !== 'playing' && state.mode !== 'ffa') return; for(const t of e.changedTouches){ if(t.clientX > window.innerWidth*0.35 && lookId === null){ lookId = t.identifier; lastX = t.clientX; lastY = t.clientY; } } }, {passive:false});
+  canvas.addEventListener('touchstart', e=>{ if(state.mode !== 'wave' && state.mode !== 'playing' && state.mode !== 'ffa') return; for(const t of e.changedTouches){ if(t.clientX > window.innerWidth*0.35 && lookId === null){ lookId = t.identifier; lastX = t.clientX; lastY = t.clientY; } } }, {passive:false});
   canvas.addEventListener('touchmove', e=>{ for(const t of e.changedTouches){ if(t.identifier === lookId){ input.lookX += (t.clientX - lastX) * 1.4; input.lookY += (t.clientY - lastY) * 1.4; lastX = t.clientX; lastY = t.clientY; } } }, {passive:false});
   canvas.addEventListener('touchend', e=>{ for(const t of e.changedTouches) if(t.identifier === lookId) lookId = null; });
   const bindBtn = (sel, on, off)=>{ const el = $(sel); el.addEventListener('touchstart', e=>{ e.preventDefault(); on(); }, {passive:false}); el.addEventListener('touchend', e=>{ e.preventDefault(); if(off) off(); }, {passive:false}); };
@@ -1395,7 +1395,7 @@ $('#augment').classList.remove('on'); $('#augment').style.display = 'none';
   if(ffa) startFFA(); else { state.ffaMode = false; state.mode = 'wave'; startWave(1); }
   requestPointerLock();
 }
-function pauseGame(){ if(state.mode !== 'playing' && state.mode !== 'ffa') return; state.prevMode = state.mode; state.mode = 'paused'; document.exitPointerLock && document.exitPointerLock(); $('#pause').classList.add('on'); $('#pause').style.display = 'flex'; Sound.setSilenced(true); Music.stop(); Ambience.stop(); Sound.ui('click'); }
+function pauseGame(){ if(state.mode !== 'wave' && state.mode !== 'playing' && state.mode !== 'ffa') return; state.prevMode = state.mode; state.mode = 'paused'; document.exitPointerLock && document.exitPointerLock(); $('#pause').classList.add('on'); $('#pause').style.display = 'flex'; Sound.setSilenced(true); Music.stop(); Ambience.stop(); Sound.ui('click'); }
 function resumeGame(){ if(state.mode !== 'paused') return; state.mode = state.prevMode || 'wave'; $('#pause').classList.remove('on'); $('#pause').style.display = 'none'; Sound.setSilenced(false); Sound.resume(); Ambience.start(); Music.start(state.wave >= 8 ? 'boss' : 'combat'); requestPointerLock(); Sound.ui('click'); }
 
 let lastT = 0; let hitStop = 0;
