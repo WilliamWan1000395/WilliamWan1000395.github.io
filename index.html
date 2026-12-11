@@ -401,7 +401,7 @@ const PostFX = (()=>{
     fragmentShader:`uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 sunPos; uniform float sunVisible; uniform float density; uniform float decay; uniform float exposure; uniform float threshold; uniform float cameraNear; uniform float cameraFar; varying vec2 vUv; float linZ(float d){ float z=d*2.0-1.0; return (2.0*cameraNear*cameraFar)/(cameraFar+cameraNear - z*(cameraFar-cameraNear)); } void main(){ vec2 delta = (vUv - sunPos)*density/32.0; vec2 uv = vUv; vec3 accum = vec3(0.0); float illum = 0.0, w = 1.0; for(int i=0;i<32;i++){ uv -= delta; if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break; float sky = step(200.0, linZ(texture2D(tDepth, uv).x)); vec3 c = texture2D(tDiffuse, uv).rgb; float b = max(c.r, max(c.g,c.b)); float m = smoothstep(threshold, threshold+0.6, b) * sky; accum += c*m*w; illum += m*w; w *= decay; } accum = accum/max(illum,1e-4)*min(illum*exposure,1.0); gl_FragColor = vec4(accum*sunVisible, 1.0); }`, depthTest:false, depthWrite:false
   });
   const compMat = new THREE.ShaderMaterial({
-    uniforms:{ tScene:{value:null}, tBloom:{value:null}, tGod:{value:null}, bloomStrength:{value:GFX.low?0.35:0.55}, godStrength:{value:GFX.low?0.0:0.35}, exposure:{value:0.88}, vignette:{value:0.44}, grain:{value:GFX.low?0.0:0.035}, sharpen:{value:GFX.low?0.25:0.55}, lowHealth:{value:0.0}, texelSize:{value:new THREE.Vector2(1/1920,1/1080)}, time:{value:0} }, vertexShader:VS,
+    uniforms:{ tScene:{value:null}, tBloom:{value:null}, tGod:{value:null}, bloomStrength:{value:GFX.low?0.25:0.45}, godStrength:{value:0.0}, exposure:{value:1.05}, vignette:{value:0.44}, grain:{value:GFX.low?0.0:0.035}, sharpen:{value:GFX.low?0.25:0.55}, lowHealth:{value:0.0}, texelSize:{value:new THREE.Vector2(1/1920,1/1080)}, time:{value:0} }, vertexShader:VS,
     fragmentShader:`uniform sampler2D tScene, tBloom, tGod; uniform float bloomStrength, godStrength, exposure, vignette, grain, sharpen, lowHealth, time; uniform vec2 texelSize; varying vec2 vUv; vec3 aces(vec3 x){ const float a=2.51,b=0.03,c=2.43,d=0.59,e=0.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e),0.0,1.0); } float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } vec3 toSRGB(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.0)),vec3(1.0/2.4))-0.055, step(0.0031308,c)); } void main(){ vec3 col = texture2D(tScene, vUv).rgb; vec3 n = texture2D(tScene, vUv+vec2(texelSize.x,0.0)).rgb + texture2D(tScene, vUv-vec2(texelSize.x,0.0)).rgb + texture2D(tScene, vUv+vec2(0.0,texelSize.y)).rgb + texture2D(tScene, vUv-vec2(0.0,texelSize.y)).rgb; n *= 0.25; col = col + (col-n)*sharpen; col += texture2D(tBloom, vUv).rgb * bloomStrength; col += texture2D(tGod,   vUv).rgb * godStrength; col *= exposure; col = aces(col); float l = dot(col, vec3(0.2126,0.7152,0.0722)); vec3 shadowTint = vec3(0.87,0.95,1.07); vec3 highTint = vec3(1.06,1.00,0.91); col *= mix(shadowTint, highTint, smoothstep(0.05,0.85,l)); col = clamp((col-0.5)*1.07+0.5, 0.0, 1.0); vec2 q = vUv-0.5; float vig = smoothstep(0.90,0.22, length(q*vec2(1.0,0.95))); col *= mix(1.0, vig, vignette); float edge = smoothstep(0.18,0.78, length(q)); col.r = mix(col.r, min(1.0, col.r + 0.55*edge), lowHealth); col.g *= mix(1.0, 1.0-0.45*edge, lowHealth); col.b *= mix(1.0, 1.0-0.45*edge, lowHealth); float g = hash(vUv*vec2(1920.0,1080.0)+time*17.0)-0.5; col += g*grain*(1.0-lowHealth*0.7); col = toSRGB(clamp(col,0.0,1.0)); gl_FragColor = vec4(col,1.0); }`, depthTest:false, depthWrite:false
   });
   function resize(w,h,pr){ const rw = Math.max(2, Math.floor(w*pr)), rh = Math.max(2, Math.floor(h*pr)); rtScene.setSize(rw,rh); const hw = Math.max(2, Math.floor(rw/2)), hh = Math.max(2, Math.floor(rh/2)); [rtBright,rtA,rtB,rtC,rtD,rtGod].forEach(rt=>rt.setSize(hw,hh)); compMat.uniforms.texelSize.value.set(1/rw,1/rh); }
@@ -418,7 +418,6 @@ const PostFX = (()=>{
     blurMat.uniforms.tDiffuse.value = rtA.texture; blurMat.uniforms.direction.value.set(0,1/rtBright.height); pass(blurMat, rtB);
     blurMat.uniforms.tDiffuse.value = rtB.texture; blurMat.uniforms.direction.value.set(2/rtBright.width,0); pass(blurMat, rtC);
     blurMat.uniforms.tDiffuse.value = rtC.texture; blurMat.uniforms.direction.value.set(0,2/rtBright.height); pass(blurMat, rtD);
-    if(!GFX.low){ computeSun(); godMat.uniforms.tDiffuse.value = rtScene.texture; godMat.uniforms.tDepth.value = rtScene.depthTexture; godMat.uniforms.cameraNear.value = camera.near; godMat.uniforms.cameraFar.value = camera.far; pass(godMat, rtGod); }
     compMat.uniforms.tScene.value = rtScene.texture; compMat.uniforms.tBloom.value = rtD.texture; compMat.uniforms.tGod.value = GFX.low ? rtD.texture : rtGod.texture;
     compMat.uniforms.lowHealth.value = clamp(1 - player.health/(player.maxHealth*0.55),0,1); compMat.uniforms.time.value = performance.now()*0.001;
     quadMesh.material = compMat; renderer.setRenderTarget(null); renderer.render(quadScene, quadCam);
@@ -605,7 +604,7 @@ function buildBoundaryFence(){
 
 let sunLight, skyDome;
 function buildLighting(){
-  sunLight = new THREE.DirectionalLight(0xffa860, 3.6); sunLight.position.set(80, 46, -110); sunLight.castShadow = true;
+  sunLight = new THREE.DirectionalLight(0xffa860, 4.2); sunLight.position.set(80, 46, -110); sunLight.castShadow = true;
   const SM = GFX.low ? 1024 : (GFX.high ? 4096 : 2048); sunLight.shadow.mapSize.set(SM,SM);
   const sc = sunLight.shadow.camera; sc.left=-95; sc.right=95; sc.top=95; sc.bottom=-95; sc.near=1; sc.far=340;
   sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.022; sunLight.shadow.radius = 2.5;
@@ -614,6 +613,9 @@ function buildLighting(){
   const fill = new THREE.DirectionalLight(0x5577cc, 0.55); fill.position.set(-70, 34, 60); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xff6a30, 1.05); rim.position.set(-60, 18, 90); scene.add(rim);
   skyDome = buildSkyDome(); scene.add(skyDome); scene.background = null;
+  const bounce = new THREE.DirectionalLight(0xffaa66, 0.8);
+  bounce.position.set(10, -20, 10); // 从地面反射上来的光
+  scene.add(bounce);
 }
 function buildSkyDome(){
   const geo = new THREE.SphereGeometry(520, 40, 20);
@@ -1342,7 +1344,16 @@ function bindInput(){
   });
   window.addEventListener('keyup', e=>{ const k = e.key.toLowerCase(); keys[k] = false; if(k === 'shift') input.sprint = false; if(k === 'c') player.crouchKey = false; });
   document.addEventListener('mousemove', e=>{ if(document.pointerLockElement !== canvas) return; input.mouseDX += e.movementX; input.mouseDY += e.movementY; });
-  canvas.addEventListener('mousedown', e=>{ if(state.mode !== 'wave' && state.mode !== 'playing' && state.mode !== 'ffa') return; if(document.pointerLockElement !== canvas){ requestPointerLock(); return; } if(e.button === 0) input.fire = true; if(e.button === 2) input.aim = true; });
+    canvas.addEventListener('mousedown', e=>{
+    // 只要不在菜单状态，且鼠标未锁定，就强制锁定
+    if(state.mode !== 'wave' && state.mode !== 'playing' && state.mode !== 'ffa') return;
+    if(document.pointerLockElement !== canvas && !touchActive){
+      canvas.requestPointerLock();
+      return;
+    }
+    if(e.button === 0) input.fire = true;
+    if(e.button === 2) input.aim = true;
+  });
   window.addEventListener('mouseup', e=>{ if(e.button === 0) input.fire = false; if(e.button === 2) input.aim = false; });
   canvas.addEventListener('contextmenu', e=> e.preventDefault());
   document.addEventListener('pointerlockchange', ()=>{ if(document.pointerLockElement !== canvas && (state.mode === 'playing' || state.mode === 'ffa')) pauseGame(); });
