@@ -334,7 +334,7 @@ renderer.autoClear = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = GFX.ultra ? THREE.VSMShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.25;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -372,16 +372,37 @@ const PostFX = (()=>{
     uniforms:{ tDiffuse:{value:null}, direction:{value:new THREE.Vector2(1,0)} }, vertexShader:VS,
     fragmentShader:`uniform sampler2D tDiffuse; uniform vec2 direction; varying vec2 vUv; void main(){ vec3 s = texture2D(tDiffuse,vUv).rgb*0.2270270270; s += texture2D(tDiffuse,vUv+direction*1.3846153846).rgb*0.3162162162; s += texture2D(tDiffuse,vUv-direction*1.3846153846).rgb*0.3162162162; s += texture2D(tDiffuse,vUv+direction*3.2307692308).rgb*0.0702702703; s += texture2D(tDiffuse,vUv-direction*3.2307692308).rgb*0.0702702703; gl_FragColor = vec4(s,1.0); }`, depthTest:false, depthWrite:false
   });
-  const godMat = new THREE.ShaderMaterial({
-    uniforms:{ tDiffuse:{value:null}, tDepth:{value:null}, sunPos:{value:new THREE.Vector2(0.5,0.5)}, sunVisible:{value:1.0}, density:{value:0.92}, decay:{value:0.965}, exposure:{value:0.55}, threshold:{value:0.85}, cameraNear:{value:0.08}, cameraFar:{value:900} }, vertexShader:VS,
-    fragmentShader:`uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 sunPos; uniform float sunVisible; uniform float density; uniform float decay; uniform float exposure; uniform float threshold; uniform float cameraNear; uniform float cameraFar; varying vec2 vUv; float linZ(float d){ float z=d*2.0-1.0; return (2.0*cameraNear*cameraFar)/(cameraFar+cameraNear - z*(cameraFar-cameraNear)); } void main(){ vec2 delta = (vUv - sunPos)*density/32.0; vec2 uv = vUv; vec3 accum = vec3(0.0); float illum = 0.0, w = 1.0; for(int i=0;i<32;i++){ uv -= delta; if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break; float sky = step(200.0, linZ(texture2D(tDepth, uv).x)); vec3 c = texture2D(tDiffuse, uv).rgb; float b = max(c.r, max(c.g,c.b)); float m = smoothstep(threshold, threshold+0.6, b) * sky; accum += c*m*w; illum += m*w; w *= decay; } accum = accum/max(illum,1e-4)*min(illum*exposure,1.0); gl_FragColor = vec4(accum*sunVisible, 1.0); }`, depthTest:false, depthWrite:false
+    const godMat = new THREE.ShaderMaterial({
+    uniforms:{ tDiffuse:{value:null}, tDepth:{value:null}, sunPos:{value:new THREE.Vector2(0.5,0.5)}, sunVisible:{value:1.0}, density:{value:0.8}, decay:{value:0.96}, exposure:{value:1.2}, threshold:{value:0.6}, cameraNear:{value:0.08}, cameraFar:{value:900} }, vertexShader:VS,
+    fragmentShader:`
+      uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 sunPos; uniform float sunVisible; uniform float density; uniform float decay; uniform float exposure; uniform float threshold; uniform float cameraNear; uniform float cameraFar; varying vec2 vUv; 
+      float linZ(float d){ float z=d*2.0-1.0; return (2.0*cameraNear*cameraFar)/(cameraFar+cameraNear - z*(cameraFar-cameraNear)); } 
+      float rand(vec2 co){ return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ 
+        vec2 delta = (vUv - sunPos)*density/32.0; 
+        vec2 uv = vUv; 
+        // 加入随机抖动偏移，消除光束的锯齿和带状条纹
+        uv += (vec2(rand(vUv+0.1), rand(vUv+0.2)) - 0.5) * delta * 0.8;
+        vec3 accum = vec3(0.0); float illum = 0.0, w = 1.0; 
+        for(int i=0;i<32;i++){ 
+          uv -= delta; 
+          if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break; 
+          float sky = step(200.0, linZ(texture2D(tDepth, uv).x)); 
+          vec3 c = texture2D(tDiffuse, uv).rgb; 
+          float b = max(c.r, max(c.g,c.b)); 
+          float m = smoothstep(threshold, threshold+0.5, b) * sky; 
+          accum += c*m*w; illum += m*w; w *= decay; 
+        } 
+        accum = accum/max(illum,1e-4)*min(illum*exposure,1.0); 
+        gl_FragColor = vec4(accum*sunVisible, 1.0); 
+      }`, depthTest:false, depthWrite:false
   });
   const compMat = new THREE.ShaderMaterial({
     uniforms:{ 
       tScene:{value:null}, tBloom:{value:null}, tGod:{value:null}, 
-      bloomStrength:{value:0.35}, 
+      bloomStrength:{value:0.45}, 
       godStrength:{value:GFX.ultra ? 0.8 : 0.0}, 
-      exposure:{value:1.0}, 
+      exposure:{value:1.15}, 
       vignette:{value:0.25}, 
       grain:{value:0.0}, 
       sharpen:{value:0.6}, 
@@ -467,6 +488,29 @@ function drawGroundRough(g,w,h){
   for(const p of puddles){ g.save(); g.translate(p.x,p.y); g.rotate(p.rot); const rg = g.createRadialGradient(0,0,0,0,0,p.rx); rg.addColorStop(0,'#040404'); rg.addColorStop(0.72,'#0a0a0a'); rg.addColorStop(1,'#8a8a8a'); g.fillStyle = rg; g.beginPath(); g.ellipse(0,0,p.rx,p.ry,0,0,TAU); g.fill(); g.restore(); }
 }
 const groundMapCanvas = (()=>{ const [c,g]=makeCanvas(2048,2048); drawGroundBase(g,2048,2048); return c; })();
+ // 生成地面凹凸贴图（带裂纹）
+const groundBumpCanvas = (()=>{
+  const [c,g] = makeCanvas(1024,1024);
+  g.fillStyle = '#808080'; g.fillRect(0,0,1024,1024); // 基础灰
+  // 沥青颗粒噪点
+  const img = g.getImageData(0,0,1024,1024); const d = img.data;
+  for(let i=0;i<d.length;i+=4){ const n = (Math.random()-0.5)*40; d[i]=clamp(d[i]+n,0,255); d[i+1]=d[i]; d[i+2]=d[i]; }
+  g.putImageData(img,0,0);
+  // 生成随机的深刻裂纹
+  g.strokeStyle = '#111'; g.lineWidth = 2;
+  for(let i=0;i<40;i++){
+    g.beginPath();
+    let x = sr()*1024, y = sr()*1024;
+    g.moveTo(x,y);
+    for(let j=0;j<8;j++){
+      x += (sr()-0.5)*80; y += (sr()-0.5)*80;
+      g.lineTo(x,y);
+    }
+    g.stroke();
+  }
+  return c;
+})();
+const groundBump = toTex(groundBumpCanvas, 1, 1, false);
 const groundRoughCanvas = (()=>{ const [c,g]=makeCanvas(1024,1024); drawGroundRough(g,1024,1024); return c; })();
 const groundMap = toTex(groundMapCanvas,1,1);
 const groundRough = toTex(groundRoughCanvas,1,1,false);
@@ -482,16 +526,35 @@ const waterMask = toTex(waterMaskCanvas,1,1,false);
 
 function containerTexture(hex){
   const [c,g] = makeCanvas(256,256);
+  const [bc,bg] = makeCanvas(256,256);
   const base = new THREE.Color(hex); const dark = base.clone().multiplyScalar(0.62);
+  
   g.fillStyle = '#'+base.getHexString(); g.fillRect(0,0,256,256);
-  for(let x=0;x<256;x+=16){ g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(x,0,7,256); g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(x+7,0,4,256); }
+  bg.fillStyle = '#808080'; bg.fillRect(0,0,256,256); // Bump基础灰
+
+  // 波纹凹凸
+  for(let x=0;x<256;x+=16){ 
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x,0,7,256); 
+    g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(x+7,0,4,256); 
+    bg.fillStyle = '#ffffff'; bg.fillRect(x,0,7,256); // 凸起
+    bg.fillStyle = '#333333'; bg.fillRect(x+7,0,4,256); // 凹陷
+  }
+
+  // 顶部/底部框架
   g.fillStyle = '#'+dark.getHexString(); g.fillRect(0,0,256,16); g.fillRect(0,240,256,16);
-  for(let i=0;i<26;i++){ const x = sr()*256, w = 1+sr()*5, y0 = sr()*90, h = 40+sr()*160; g.globalAlpha = 0.10+sr()*0.30; g.fillStyle = sr()>0.4 ? '#6b2f14' : '#8a4a1c'; g.fillRect(x,y0,w,h); }
+  bg.fillStyle = '#aaaaaa'; bg.fillRect(0,0,256,16); bg.fillRect(0,240,256,16);
+
+  // 锈迹
+  for(let i=0;i<26;i++){ const x = sr()*256, w = 1+sr()*5, y0 = sr()*90, h = 40+sr()*160; g.globalAlpha = 0.15+sr()*0.3; g.fillStyle = sr()>0.4 ? '#6b2f14' : '#8a4a1c'; g.fillRect(x,y0,w,h); }
   g.globalAlpha = 1;
-  const gr = g.createLinearGradient(0,180,0,256); gr.addColorStop(0,'rgba(20,14,10,0)'); gr.addColorStop(1,'rgba(20,14,10,0.55)'); g.fillStyle = gr; g.fillRect(0,180,256,76);
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(126,16,4,224); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(122,16,3,224);
-  const lg = g.createLinearGradient(0,0,256,256); lg.addColorStop(0,'rgba(255,200,150,0.13)'); lg.addColorStop(0.5,'rgba(255,255,255,0)'); lg.addColorStop(1,'rgba(255,140,60,0.10)'); g.fillStyle = lg; g.fillRect(0,0,256,256);
-  return toTex(c,1,1);
+
+  // 真实的门缝和锁扣区域
+  g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(124,16,8,224); 
+  bg.fillStyle = '#000000'; bg.fillRect(124,16,8,224); // 门缝凹槽
+
+  const map = toTex(c,1,1);
+  const bumpMap = toTex(bc,1,1,false);
+  return { map, bumpMap };
 }
 
 function noiseTex(base, contrast=22, size=128){
@@ -517,8 +580,15 @@ const TEX = { bulletHole: bulletHoleTex(), softDot: softDotTex(), concrete: nois
 /* ================= 世界构建 ================= */
 const worldColliders = []; const worldSolids = []; const containerMats = [];
 const CONTAINER_COLORS = [0xb1502a,0x2f6f6a,0x2b4a7a,0x8a8a86,0x8f3a2a,0x556b2f,0x9a7a2a,0x35536b];
-function initContainerMaterials(){ for(const hex of CONTAINER_COLORS){ containerMats.push(new THREE.MeshStandardMaterial({ map: containerTexture(hex), roughness: 0.60, metalness: 0.58, envMapIntensity: 0.95 })); } }
-
+function initContainerMaterials(){ 
+  for(const hex of CONTAINER_COLORS){ 
+    const tex = containerTexture(hex);
+    containerMats.push(new THREE.MeshStandardMaterial({ 
+      map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.05, // 加入凹凸
+      roughness: 0.65, metalness: 0.6, envMapIntensity: 0.95 
+    })); 
+  } 
+}
 const CONTAINER_L = 12.0, CONTAINER_H = 2.6, CONTAINER_W = 2.5;
 function addContainer(x,y,z,rotY,matIdx){
   const geo = new THREE.BoxGeometry(CONTAINER_L, CONTAINER_H, CONTAINER_W);
@@ -526,7 +596,19 @@ function addContainer(x,y,z,rotY,matIdx){
   scene.add(m); worldSolids.push(m);
   const half = new THREE.Vector3(CONTAINER_L/2, CONTAINER_H/2, CONTAINER_W/2); const cos = Math.abs(Math.cos(rotY)), sin = Math.abs(Math.sin(rotY));
   worldColliders.push(new THREE.Box3(new THREE.Vector3(x-(half.x*cos+half.z*sin), y-half.y, z-(half.x*sin+half.z*cos)), new THREE.Vector3(x+(half.x*cos+half.z*sin), y+half.y, z+(half.x*sin+half.z*cos))));
-  return m;
+    // 增加立体的门锁杆细节
+  const barMat = new THREE.MeshStandardMaterial({color:0x666666, metalness:0.9, roughness:0.4});
+  for(const bx of [-0.8, -0.4, 0.4, 0.8]){
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, CONTAINER_H-0.2, 6), barMat);
+    bar.position.set(bx, 0, CONTAINER_W/2 + 0.05);
+    bar.castShadow = true;
+    m.add(bar); // 把锁杆加到集装箱模型上
+  }
+  // 门把手
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.1), barMat);
+  handle.position.set(0.4, 0, CONTAINER_W/2 + 0.1);
+  m.add(handle);
+ return m;
 }
 function buildContainerYard(){
   const rows = [-52,-40,-28,-14,-2,10,24,36,48];
@@ -599,13 +681,13 @@ function buildBoundaryFence(){
 
 let sunLight, skyDome;
 function buildLighting(){
-  sunLight = new THREE.DirectionalLight(0xffc090, 3.2); 
+  sunLight = new THREE.DirectionalLight(0xffc090, 4.3); 
   sunLight.position.set(80, 46, -110); sunLight.castShadow = true;
   const SM = GFX.ultra ? 4096 : (GFX.low ? 512 : 1024); sunLight.shadow.mapSize.set(SM,SM);
   const sc = sunLight.shadow.camera; sc.left=-95; sc.right=95; sc.top=95; sc.bottom=-95; sc.near=1; sc.far=340;
   sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.022; sunLight.shadow.radius = 2.5;
   scene.add(sunLight, sunLight.target);
-  scene.add(new THREE.HemisphereLight(0xaabbdd, 0x554433, 1.2));
+  scene.add(new THREE.HemisphereLight(0xaabbdd, 0x554433, 1.75));
   const fill = new THREE.DirectionalLight(0x5577cc, 0.55); fill.position.set(-70, 34, 60); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xff6a30, 1.05); rim.position.set(-60, 18, 90); scene.add(rim);
   const bounce = new THREE.DirectionalLight(0xffaa66, 0.8); bounce.position.set(10, -20, 10); scene.add(bounce);
@@ -624,7 +706,11 @@ function buildSkyDome(){
 let groundMesh;
 function buildGround(){
   const geo = new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({ map: groundMap, roughnessMap: groundRough, roughness: 0.92, metalness: 0.48, envMapIntensity: 1.45, color: 0xffffff });
+  const mat = new THREE.MeshStandardMaterial({ 
+    map: groundMap, roughnessMap: groundRough, 
+    bumpMap: groundBump, bumpScale: 0.08, // 加入凹凸贴图
+    roughness: 0.92, metalness: 0.48, envMapIntensity: 1.45, color: 0xffffff 
+  });
   groundMesh = new THREE.Mesh(geo, mat); groundMesh.rotation.x = -Math.PI/2; groundMesh.receiveShadow = true; scene.add(groundMesh);
 }
 
