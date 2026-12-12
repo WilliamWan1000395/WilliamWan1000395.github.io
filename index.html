@@ -50,6 +50,13 @@
   #weaponList div{opacity:.32;transition:all .12s;}
   #weaponList div.act{opacity:1;color:#ff9a3c;transform:translateX(-4px);}
 
+  #fpsCounter {
+    position: absolute; top: 16px; right: 28px;
+    font-size: 12px; font-weight: 700; letter-spacing: 2px;
+    color: #44ff88; text-shadow: 0 0 8px rgba(68,255,136,0.6), 0 2px 4px #000;
+    font-family: monospace; pointer-events: none;
+    transition: color 0.3s;
+  }
   #topbar{position:absolute;left:50%;top:16px;transform:translateX(-50%);text-align:center;}
   #waveTxt{font-size:13px;letter-spacing:6px;color:#ffcb96;text-shadow:0 2px 8px #000;}
   #waveSub{font-size:10px;letter-spacing:4px;color:#9c8b7a;margin-top:3px;}
@@ -106,6 +113,9 @@
   #pause h2,#gameover h2{font-size:34px;letter-spacing:10px;font-weight:800;font-style:italic;color:#ffcb96; text-shadow:0 0 26px rgba(255,120,40,.6);}
   #gameover h2{color:#ff5a3a;text-shadow:0 0 30px rgba(255,40,20,.7);}
   #pause p,#gameover p{font-size:11px;letter-spacing:4px;color:#9c8b7a;margin-top:14px;}
+  #settings h2{font-size:34px;letter-spacing:10px;font-weight:800;font-style:italic;color:#ffcb96; text-shadow:0 0 26px rgba(255,120,40,.6);}
+  #settings p{font-size:11px;letter-spacing:4px;color:#9c8b7a;margin-top:14px;}
+  #settings .btn.active{background:rgba(255,150,80,.4);border-color:#ffab52;color:#fff;box-shadow:0 0 15px rgba(255,150,80,.5);}
 
   #augment h2{font-size:22px;letter-spacing:8px;color:#ffcb96;margin-bottom:8px;}
   #augment p{font-size:11px;letter-spacing:3px;color:#9c8b7a;margin-bottom:30px;}
@@ -135,6 +145,7 @@
 
 <div id="hud">
   <div id="cross">
+    <div id="fpsCounter">-- FPS</div>
     <div class="ch" id="chT"></div><div class="ch" id="chB"></div>
     <div class="ch" id="chL"></div><div class="ch" id="chR"></div>
     <div class="ch" id="chD"></div>
@@ -225,19 +236,27 @@
 <div class="screen" id="pause">
   <h2>PAUSED</h2>
   <p>GAMEPLAY AND AUDIO SUSPENDED</p>
-  <div class="btnrow"><div class="btn" id="btnResume">RESUME</div><div class="btn alt" id="btnQuit">ABANDON</div></div>
+  <div class="btnrow">
+    <div class="btn" id="btnResume">RESUME</div>
+    <div class="btn alt" id="btnSettings">SETTINGS</div>
+    <div class="btn alt" id="btnQuit">ABANDON</div>
+  </div>
 </div>
 
-<div class="screen" id="augment">
-  <h2>WAVE CLEARED</h2>
-  <p>SELECT AN AUGMENT</p>
-  <div id="augCards"></div>
-</div>
-
-<div class="screen" id="gameover">
-  <h2 id="goTitle">TERMINATED</h2>
-  <p id="goStats">WAVE 1 · 0 KILLS · 0 SCORE</p>
-  <div class="btnrow"><div class="btn" id="btnRetry">REDEPLOY</div><div class="btn alt" id="btnMenu">MAIN MENU</div></div>
+<!-- 新增的 SETTINGS 界面 -->
+<div class="screen" id="settings">
+  <h2>SETTINGS</h2>
+  <p>GRAPHICS QUALITY</p>
+  <div class="btnrow" id="gfxBtns">
+    <div class="btn" data-q="low">LOW</div>
+    <div class="btn" data-q="medium">MEDIUM</div>
+    <div class="btn" data-q="high">HIGH</div>
+    <div class="btn" data-q="ultra">ULTRA</div>
+  </div>
+  <p style="margin-top:20px;font-size:10px;color:#ff9a3c;opacity:0.7;">CHANGING QUALITY WILL RELOAD THE GAME</p>
+  <div class="btnrow" style="margin-top:30px;">
+    <div class="btn alt" id="btnSettingsBack">BACK</div>
+  </div>
 </div>
 
 <script type="module">
@@ -292,12 +311,15 @@ const sr = ()=>{ _seed = (_seed*1664525+1013904223)>>>0; return _seed/4294967296
 const srRange = (a,b)=> a+sr()*(b-a);
 
 /* ================= 画质判定与渲染器 ================= */
+const urlParams = new URLSearchParams(location.search);
+const qualityParam = urlParams.get('quality') || (urlParams.get('low') === '1' ? 'low' : (urlParams.get('ultra') === '1' ? 'ultra' : 'high'));
 const GFX = {
-  low: /[?&]low=1/.test(location.search) || (innerWidth < 760 && /Mobi|Android/i.test(navigator.userAgent)),
-  ultra: /[?&]ultra=1/.test(location.search),
-  high: !(/Mobi|Android/i.test(navigator.userAgent)),
+  low: qualityParam === 'low',
+  medium: qualityParam === 'medium',
+  ultra: qualityParam === 'ultra',
+  high: qualityParam === 'high' || qualityParam === 'medium',
+  currentQuality: qualityParam
 };
-
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance', stencil:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, GFX.ultra ? 2.0 : (GFX.low ? 1.0 : 1.5)));
@@ -351,10 +373,10 @@ const PostFX = (()=>{
   const compMat = new THREE.ShaderMaterial({
     uniforms:{ 
       tScene:{value:null}, tBloom:{value:null}, tGod:{value:null}, 
-      bloomStrength:{value:0.35}, 
+      bloomStrength:{value:0.45}, 
       godStrength:{value:0.0}, 
-      exposure:{value:1.45},       // 从 1.05 提亮到 1.45
-      vignette:{value:0.15},       // 从 0.44 降到 0.15，去掉多余的暗角
+      exposure:{value:1.0},       // 从 1.05 提亮到 1.45
+      vignette:{value:0.25},       // 从 0.44 降到 0.15，去掉多余的暗角
       grain:{value:0.0},           // 关闭胶片颗粒
       sharpen:{value:0.6}, 
       lowHealth:{value:0.0}, texelSize:{value:new THREE.Vector2(1/1920,1/1080)}, time:{value:0} 
@@ -571,13 +593,16 @@ function buildBoundaryFence(){
 
 let sunLight, skyDome;
 function buildLighting(){
-  sunLight = new THREE.DirectionalLight(0xffb070, 6.5); // 太阳光从 3.6 提高到 6.5
+   // 降低直射光，去除红色滤镜
+  sunLight = new THREE.DirectionalLight(0xffc090, 3.2); 
   sunLight.position.set(80, 46, -110); sunLight.castShadow = true;
   const SM = GFX.ultra ? 4096 : (GFX.low ? 512 : 1024); sunLight.shadow.mapSize.set(SM,SM);
   const sc = sunLight.shadow.camera; sc.left=-95; sc.right=95; sc.top=95; sc.bottom=-95; sc.near=1; sc.far=340;
   sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.022; sunLight.shadow.radius = 2.5;
   scene.add(sunLight, sunLight.target);
-  scene.add(new THREE.HemisphereLight(0xffbb88, 0x4a3a33, 1.8)); // 增强环境光，消除死黑
+  
+  // 提供充足的蓝天/暖色环境光
+  scene.add(new THREE.HemisphereLight(0xaabbdd, 0x554433, 1.2));
   const fill = new THREE.DirectionalLight(0x5577cc, 0.55); fill.position.set(-70, 34, 60); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xff6a30, 1.05); rim.position.set(-60, 18, 90); scene.add(rim);
   const bounce = new THREE.DirectionalLight(0xffaa66, 0.8); bounce.position.set(10, -20, 10); scene.add(bounce);
@@ -606,24 +631,69 @@ const waterUniforms = {
 };
 function buildWaterReflection(){
   reflectionCam = new THREE.PerspectiveCamera();
-  const pr = GFX.ultra ? 1.5 : (GFX.low ? 0.5 : 1.0); // 倒影分辨率
+  const pr = 0.35; // 强制降采样，让倒影模糊，不再像镜子
   reflectionRT = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   waterUniforms.tReflection.value = reflectionRT.texture;
 
-  const waterMat = new THREE.ShaderMaterial({
-    uniforms: waterUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `varying vec2 vUv; varying vec4 vClipPos; void main() { vUv = uv; vec4 worldPos = modelMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * viewMatrix * worldPos; vClipPos = gl_Position; }`,
-    fragmentShader: `uniform sampler2D tReflection; uniform sampler2D tMask; uniform float time; varying vec2 vUv; varying vec4 vClipPos;
+    const waterMat = new THREE.ShaderMaterial({
+    uniforms: waterUniforms, 
+    transparent: true, 
+    depthWrite: false, 
+    blending: THREE.NormalBlending, // 改回普通混合，不再发光
+    vertexShader: `
+      varying vec2 vUv; 
+      varying vec4 vClipPos; 
+      void main() { 
+        vUv = uv; 
+        vec4 worldPos = modelMatrix * vec4(position, 1.0); 
+        gl_Position = projectionMatrix * viewMatrix * worldPos; 
+        vClipPos = gl_Position; 
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tReflection; 
+      uniform sampler2D tMask; 
+      uniform float time; 
+      varying vec2 vUv; 
+      varying vec4 vClipPos;
+
       void main() {
-        float mask = texture2D(tMask, vUv).r; if (mask < 0.1) discard;
+        float mask = texture2D(tMask, vUv).r; 
+        if (mask < 0.1) discard;
+
         vec2 screenUv = (vClipPos.xy / vClipPos.w) * 0.5 + 0.5;
-        float n1 = sin(vUv.x * 80.0 + time * 2.0) * cos(vUv.y * 80.0 - time * 1.5);
-        float n2 = sin(vUv.x * 120.0 - time * 1.8) * cos(vUv.y * 120.0 + time * 2.2);
-        vec2 distortion = vec2(n1 + n2, n1 - n2) * 0.004;
-        vec3 reflection = texture2D(tReflection, screenUv + distortion).rgb;
-        float edgeFade = smoothstep(0.0, 0.4, mask);
-        gl_FragColor = vec4(reflection * 0.8 * edgeFade, mask);
-      }`
+        
+        // 1. 加大波纹扭曲，模拟风吹过的水面
+        float n1 = sin(vUv.x * 150.0 + time * 3.0) * cos(vUv.y * 150.0 - time * 2.5);
+        float n2 = sin(vUv.x * 250.0 - time * 2.0) * cos(vUv.y * 250.0 + time * 3.5);
+        vec2 distortion = vec2(n1 + n2, n1 - n2) * 0.012; // 扭曲幅度加大
+
+        // 2. 多次采样制造模糊感（弥补降分辨率带来的锯齿）
+        vec3 reflection = vec3(0.0);
+        reflection += texture2D(tReflection, screenUv + distortion).rgb * 0.4;
+        reflection += texture2D(tReflection, screenUv + distortion + vec2(0.002, 0.0)).rgb * 0.15;
+        reflection += texture2D(tReflection, screenUv + distortion - vec2(0.002, 0.0)).rgb * 0.15;
+        reflection += texture2D(tReflection, screenUv + distortion + vec2(0.0, 0.002)).rgb * 0.15;
+        reflection += texture2D(tReflection, screenUv + distortion - vec2(0.0, 0.002)).rgb * 0.15;
+
+        // 3. 视角边缘强、中心弱的菲涅尔效应
+        // 屏幕边缘通常对应视角较低的掠射角，真实水面掠射角反射更强
+        vec2 q = screenUv - 0.5;
+        float fresnel = smoothstep(0.2, 0.8, length(q));
+
+        // 4. 混合水底颜色（略微浑浊的暗青色）
+        vec3 waterColor = vec3(0.05, 0.08, 0.10); 
+        
+        // 根据菲涅尔和遮罩混合
+        float edgeFade = smoothstep(0.0, 0.6, mask);
+        
+        // 最终颜色：暗色水底 + 倒影 * 反射率(0.6) * 菲涅尔
+        vec3 finalColor = mix(waterColor, reflection, 0.6 * fresnel * edgeFade);
+        
+        // 边缘柔化透明度，不要像贴了一块硬纸板
+        gl_FragColor = vec4(finalColor, mask * 0.9);
+      }
+    `
   });
 
   waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE), waterMat);
@@ -639,12 +709,15 @@ function buildBodyShadow(){
 }
 function updateWaterReflection(){
   if(!waterMesh || !reflectionCam) return;
-  waterMesh.visible = false;
-  if(bodyCaster) bodyCaster.material = bodyCasterVisibleMat;
-  reflectionCam.copy(camera); reflectionCam.position.y = -camera.position.y; reflectionCam.rotation.x = -camera.rotation.x;
-  renderer.setRenderTarget(reflectionRT); renderer.clear(); renderer.render(scene, reflectionCam); renderer.setRenderTarget(null);
+  waterMesh.visible = false; // 渲染倒影时隐藏水面自身
+  reflectionCam.copy(camera); 
+  reflectionCam.position.y = -camera.position.y; 
+  reflectionCam.rotation.x = -camera.rotation.x;
+  renderer.setRenderTarget(reflectionRT); 
+  renderer.clear(); 
+  renderer.render(scene, reflectionCam); 
+  renderer.setRenderTarget(null);
   waterMesh.visible = true;
-  if(bodyCaster) bodyCaster.material = bodyCasterHiddenMat;
 }
 
 let rainLines, rainPositions, rainVel;
@@ -1483,6 +1556,8 @@ function pauseGame(){ if(state.mode !== 'wave' && state.mode !== 'playing' && st
 function resumeGame(){ if(state.mode !== 'paused') return; state.mode = state.prevMode || 'wave'; $('#pause').classList.remove('on'); $('#pause').style.display = 'none'; Sound.setSilenced(false); Sound.resume(); Ambience.start(); Music.start(state.wave >= 8 ? 'boss' : 'combat'); requestPointerLock(); Sound.ui('click'); }
 
 let lastT = 0; let hitStop = 0;
+let fpsFrames = 0;
+let fpsTime = performance.now();
 function loop(t){
   requestAnimationFrame(loop); const rawDt = Math.min(0.05, (t - lastT)/1000 || 0.016); lastT = t;
   if(state.mode === 'loading' || state.mode === 'title') return;
@@ -1503,6 +1578,22 @@ function loop(t){
   }
   
   PostFX.render();
+    // FPS 计算与显示
+  fpsFrames++;
+  const now = performance.now();
+  if (now - fpsTime >= 500) {
+    const fps = Math.round((fpsFrames * 1000) / (now - fpsTime));
+    const fpsEl = $('#fpsCounter');
+    if (fpsEl) {
+      fpsEl.textContent = fps + ' FPS';
+      // 根据帧率变色：绿色(>50)、黄色(30-50)、红色(<30)
+      if (fps >= 50) fpsEl.style.color = '#44ff88'; 
+      else if (fps >= 30) fpsEl.style.color = '#ffdd44';
+      else fpsEl.style.color = '#ff4444';
+    }
+    fpsFrames = 0;
+    fpsTime = now;
+  }
 }
 
 function onResize(){
@@ -1519,6 +1610,36 @@ window.addEventListener('orientationchange', ()=> setTimeout(onResize, 120));
 $('#btnSurvival').addEventListener('click', ()=>{ Sound.init(); Sound.ui('click'); startGame(false); });
 $('#btnFFA').addEventListener('click', ()=>{ Sound.init(); Sound.ui('click'); startGame(true); });
 $('#btnResume').addEventListener('click', ()=>{ resumeGame(); });
+// 设置界面逻辑
+$('#btnSettings').addEventListener('click', ()=>{
+  Sound.ui('click');
+  $('#pause').classList.remove('on'); $('#pause').style.display = 'none';
+  $('#settings').classList.add('on'); $('#settings').style.display = 'flex';
+  
+  // 高亮当前画质
+  document.querySelectorAll('#gfxBtns .btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.q === GFX.currentQuality);
+  });
+});
+$('#btnSettingsBack').addEventListener('click', ()=>{
+  Sound.ui('click');
+  $('#settings').classList.remove('on'); $('#settings').style.display = 'none';
+  $('#pause').classList.add('on'); $('#pause').style.display = 'flex';
+});
+
+document.querySelectorAll('#gfxBtns .btn').forEach(btn => {
+  btn.addEventListener('click', ()=>{
+    Sound.ui('click');
+    const q = btn.dataset.q;
+    const url = new URL(window.location.href);
+    // 清除旧参数，设置新参数
+    url.searchParams.delete('low');
+    url.searchParams.delete('ultra');
+    url.searchParams.set('quality', q);
+    // 跳转并刷新
+    window.location.href = url.toString();
+  });
+});
 $('#btnQuit').addEventListener('click', ()=>{ Sound.ui('click'); Music.stop(); Ambience.stop(); state.mode = 'title'; $('#pause').classList.remove('on'); $('#pause').style.display = 'none'; $('#hud').classList.remove('on'); $('#title').classList.add('on'); $('#title').style.display = 'flex'; for(const e of enemies) scene.remove(e.root); enemies.length = 0; refreshEnemyRoots(); });
 $('#btnRetry').addEventListener('click', ()=>{ Sound.ui('click'); $('#gameover').classList.remove('on'); $('#gameover').style.display = 'none'; startGame(state.ffaMode); });
 $('#btnMenu').addEventListener('click', ()=>{ Sound.ui('click'); Music.stop(); Ambience.stop(); $('#gameover').classList.remove('on'); $('#gameover').style.display = 'none'; $('#title').classList.add('on'); $('#title').style.display = 'flex'; state.mode = 'title'; for(const e of enemies) scene.remove(e.root); enemies.length = 0; refreshEnemyRoots(); });
