@@ -264,7 +264,7 @@
   <div class="btnrow"><div class="btn" id="btnRetry">REDEPLOY</div><div class="btn alt" id="btnMenu">MAIN MENU</div></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.min.js"></script>
+<script src="https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // 备用 CDN，防止某个源被墙
 if (typeof THREE === 'undefined') {
@@ -1732,9 +1732,6 @@ function boot(){
   buildViewmodels(); 
   resetWeapons(); 
   bindInput();
-  
-  const warm = createEnemy('wolf', new THREE.Vector3(0,-200,0)); scene.remove(warm.root); enemies.pop();
-  const warm2 = createEnemy('robot', new THREE.Vector3(0,-200,0)); scene.remove(warm2.root); enemies.pop(); refreshEnemyRoots();
   
   PostFX.resize(innerWidth, innerHeight, Math.min(devicePixelRatio||1, GFX.ultra ? 2.0 : (GFX.low ? 1.0 : 1.5)));
   
