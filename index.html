@@ -264,12 +264,12 @@
   <div class="btnrow"><div class="btn" id="btnRetry">REDEPLOY</div><div class="btn alt" id="btnMenu">MAIN MENU</div></div>
 </div>
 
-<script src="https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.staticfile.net/three.js/0.166.1/three.min.js"></script>
 <script>
-// 备用 CDN，防止某个源被墙
 if (typeof THREE === 'undefined') {
   document.write('<script src="https://unpkg.com/three@0.166.1/build/three.min.js"><\/script>');
 }
+</script>
 
 const $ = s => document.querySelector(s);
 const clamp = (v,a,b)=> v<a?a:v>b?b:v;
@@ -662,7 +662,7 @@ function buildWaterReflection(){
 
 let bodyCaster, bodyCasterVisibleMat, bodyCasterHiddenMat;
 function buildBodyShadow(){
-  const geo = new THREE.CapsuleGeometry(0.34, 1.0, 4, 8);
+  const geo = new THREE.CylinderGeometry(0.34, 0.34, 1.2, 8);
   bodyCasterHiddenMat = new THREE.MeshBasicMaterial({colorWrite:false, depthWrite:false});
   bodyCasterVisibleMat = new THREE.MeshStandardMaterial({color:0x3c4238, roughness:0.8, metalness:0.2});
   bodyCaster = new THREE.Mesh(geo, bodyCasterHiddenMat); bodyCaster.castShadow = true; scene.add(bodyCaster);
